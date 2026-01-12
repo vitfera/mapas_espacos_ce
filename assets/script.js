@@ -247,10 +247,10 @@ function updateChart() {
     return;
   }
 
-  // Pega as top 5 áreas
+  // Pega as top 10 áreas
   const topAreas = state.stats.areas
     .sort((a, b) => b.total - a.total)
-    .slice(0, 5);
+    .slice(0, 10);
 
   const maxCount = Math.max(...topAreas.map(a => a.total));
   const containerHeight = 200;
