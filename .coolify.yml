@@ -1,0 +1,23 @@
+# Configuração Coolify (opcional)
+# Este arquivo facilita o deploy no Coolify
+
+build:
+  dockerfile: Dockerfile
+  context: .
+
+port: 80
+
+healthcheck:
+  path: /
+  interval: 30s
+  timeout: 10s
+  retries: 3
+
+# Variáveis de ambiente necessárias (configurar no painel Coolify):
+# - DB_HOST
+# - DB_PORT
+# - DB_DATABASE
+# - DB_USERNAME
+# - DB_PASSWORD
+# - APP_ENV
+# - APP_DEBUG

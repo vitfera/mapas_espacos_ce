@@ -1,0 +1,117 @@
+<?php
+/**
+ * API Endpoint: Lista espaços do banco de dados
+ */
+
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, OPTIONS');
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/redis.php';
+
+try {
+    $db = Database::getInstance()->getConnection();
+    $cache = RedisCache::getInstance();
+    
+    // Parâmetros
+    $municipio = $_GET['municipio'] ?? null;
+    $area = $_GET['area'] ?? null;
+    $page = max(1, (int)($_GET['page'] ?? 1));
+    $limit = min(100, max(10, (int)($_GET['limit'] ?? 50)));
+    $offset = ($page - 1) * $limit;
+    
+    // Chave de cache
+    $cacheKey = "espacos:" . md5(json_encode(['municipio' => $municipio, 'area' => $area, 'page' => $page, 'limit' => $limit]));
+    
+    // Tenta buscar do cache
+    if ($cache->isConnected()) {
+        $cached = $cache->get($cacheKey);
+        if ($cached) {
+            echo json_encode($cached, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+            exit;
+        }
+    }
+    
+    // Query base
+    $sql = "SELECT 
+                e.*,
+                GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as areas
+            FROM espacos e
+            LEFT JOIN espacos_areas ea ON e.id = ea.espaco_id
+            LEFT JOIN areas_atuacao a ON ea.area_id = a.id";
+    
+    $where = [];
+    $params = [];
+    
+    // Filtros
+    if ($municipio) {
+        $where[] = "e.municipio = :municipio";
+        $params['municipio'] = $municipio;
+    }
+    
+    if ($area) {
+        $where[] = "a.nome = :area";
+        $params['area'] = $area;
+    }
+    
+    if (!empty($where)) {
+        $sql .= " WHERE " . implode(" AND ", $where);
+    }
+    
+    $sql .= " GROUP BY e.id ORDER BY e.nome ASC LIMIT :limit OFFSET :offset";
+    
+    $stmt = $db->prepare($sql);
+    
+    foreach ($params as $key => $value) {
+        $stmt->bindValue(":$key", $value);
+    }
+    $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    
+    $stmt->execute();
+    $espacos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Total de registros
+    $countSql = "SELECT COUNT(DISTINCT e.id) as total FROM espacos e";
+    if ($area) {
+        $countSql .= " LEFT JOIN espacos_areas ea ON e.id = ea.espaco_id
+                       LEFT JOIN areas_atuacao a ON ea.area_id = a.id";
+    }
+    if (!empty($where)) {
+        $countSql .= " WHERE " . implode(" AND ", $where);
+    }
+    
+    $countStmt = $db->prepare($countSql);
+    foreach ($params as $key => $value) {
+        $countStmt->bindValue(":$key", $value);
+    }
+    $countStmt->execute();
+    $total = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+    
+    // Formata resposta
+    $response = [
+        'success' => true,
+        'data' => $espacos,
+        'pagination' => [
+            'page' => $page,
+            'limit' => $limit,
+            'total' => (int)$total,
+            'pages' => ceil($total / $limit)
+        ]
+    ];
+    
+    // Salva no cache (1 hora)
+    if ($cache->isConnected()) {
+        $cache->set($cacheKey, $response, 3600);
+    }
+    
+    echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'error' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+}

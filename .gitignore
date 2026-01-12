@@ -1,0 +1,17 @@
+# Environment
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# MacOS
+.DS_Store
+
+# Logs
+*.log
+/var/log/
+
+# Docker volumes
+/var/lib/mysql/
+/var/lib/redis/
