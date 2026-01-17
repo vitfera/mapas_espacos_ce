@@ -79,14 +79,18 @@ class SyncService {
      */
     private function processSpace($apiSpace) {
         $externalId = $apiSpace['id'];
-        
+        $data = $this->extractSpaceData($apiSpace);
+
+        // Ignora espaços sem nome válido
+        if (empty($data['nome']) || trim($data['nome']) === '' || $data['nome'] === 'Sem nome') {
+            return 'ignorado';
+        }
+
         // Verifica se já existe
         $stmt = $this->db->prepare("SELECT id FROM espacos WHERE external_id = ?");
         $stmt->execute([$externalId]);
         $existing = $stmt->fetch(PDO::FETCH_ASSOC);
-        
-        $data = $this->extractSpaceData($apiSpace);
-        
+
         if ($existing) {
             // Atualiza
             $this->updateSpace($existing['id'], $data);
@@ -97,12 +101,12 @@ class SyncService {
             $espacoId = $this->insertSpace($data);
             $resultado = 'novo';
         }
-        
+
         // Processa áreas de atuação
         if (!empty($apiSpace['terms']['area'])) {
             $this->syncSpaceAreas($espacoId, $apiSpace['terms']['area']);
         }
-        
+
         return $resultado;
     }
     
@@ -116,12 +120,20 @@ class SyncService {
             return mb_substr($str, 0, $length);
         };
         
+        $nome = isset($apiSpace['name']) ? trim($apiSpace['name']) : '';
+        if ($nome === '' || $nome === null) {
+            $nome = 'Sem nome';
+        }
+        $municipio = isset($apiSpace['En_Municipio']) ? trim($apiSpace['En_Municipio']) : '';
+        if ($municipio === '' || $municipio === null) {
+            $municipio = 'Não informado';
+        }
         return [
             'external_id' => $apiSpace['id'],
-            'nome' => $truncate($apiSpace['name'] ?? '', 255),
+            'nome' => $truncate($nome, 255),
             'descricao' => $apiSpace['shortDescription'] ?? $apiSpace['longDescription'] ?? null,
             'endereco' => $truncate($apiSpace['location']['address'] ?? null, 255),
-            'municipio' => $truncate($apiSpace['En_Municipio'] ?? null, 100),
+            'municipio' => $truncate($municipio, 100),
             'cep' => $truncate($apiSpace['En_CEP'] ?? null, 20),
             'latitude' => !empty($apiSpace['location']['latitude']) ? (float)$apiSpace['location']['latitude'] : null,
             'longitude' => !empty($apiSpace['location']['longitude']) ? (float)$apiSpace['location']['longitude'] : null,
