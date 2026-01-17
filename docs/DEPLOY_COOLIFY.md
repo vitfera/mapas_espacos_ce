@@ -76,7 +76,7 @@ Na seção **Build**:
 |-------|-------|
 | **Build Pack** | `Dockerfile` |
 | **Dockerfile Location** | `Dockerfile` |
-| **Docker Build Context** | `/` |
+| **Docker Build Context** | `/` |0
 
 ### 2.4. Configurar portas
 
