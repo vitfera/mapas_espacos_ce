@@ -304,7 +304,7 @@ function updateTable() {
   if (state.filteredSpaces.length === 0) {
     tableBody.innerHTML = `
       <tr>
-        <td colspan="9" class="px-6 py-12 text-center text-muted-foreground">
+        <td colspan="10" class="px-6 py-12 text-center text-muted-foreground">
           Nenhum espaço encontrado
         </td>
       </tr>
@@ -322,6 +322,7 @@ function updateTable() {
     // Dados já vêm sanitizados do backend
     const nome = space.nome || 'Sem nome';
     const initials = nome.substring(0, 2).toUpperCase();
+    const parent_name = space.parent_name || null;
     const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
     const descricao = space.descricao || '-';
     const descricaoTruncated = descricao.length > 80 ? descricao.substring(0, 80) + '...' : descricao;
@@ -352,60 +353,75 @@ function updateTable() {
     div1.appendChild(infoDiv);
     td1.appendChild(div1);
     
-    // Coluna 2: Descrição
+    // Coluna 2: Espaço Pai
     const td2 = document.createElement('td');
-    td2.className = 'px-6 py-4 text-sm text-foreground max-w-xs';
+    td2.className = 'px-6 py-4 text-sm text-foreground';
+    if (parent_name) {
+      const spanParent = document.createElement('span');
+      spanParent.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20';
+      spanParent.textContent = parent_name;
+      td2.appendChild(spanParent);
+    } else {
+      const spanEmpty = document.createElement('span');
+      spanEmpty.className = 'text-muted-foreground';
+      spanEmpty.textContent = '-';
+      td2.appendChild(spanEmpty);
+    }
+    
+    // Coluna 3: Descrição
+    const td3 = document.createElement('td');
+    td3.className = 'px-6 py-4 text-sm text-foreground max-w-xs';
     const spanDesc = document.createElement('span');
     spanDesc.title = descricao;
     spanDesc.textContent = descricaoTruncated;
-    td2.appendChild(spanDesc);
+    td3.appendChild(spanDesc);
     
-    // Coluna 3: Áreas
-    const td3 = document.createElement('td');
-    td3.className = 'px-6 py-4';
+    // Coluna 4: Áreas
+    const td4 = document.createElement('td');
+    td4.className = 'px-6 py-4';
     if (areas.length > 0) {
       areas.slice(0, 2).forEach(area => {
         const spanArea = document.createElement('span');
         spanArea.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary mb-1 mr-1';
         spanArea.textContent = area;
-        td3.appendChild(spanArea);
+        td4.appendChild(spanArea);
       });
       if (areas.length > 2) {
         const spanMore = document.createElement('span');
         spanMore.className = 'text-xs text-muted-foreground';
         spanMore.textContent = `+${areas.length - 2}`;
-        td3.appendChild(spanMore);
+        td4.appendChild(spanMore);
       }
     } else {
       const spanEmpty = document.createElement('span');
       spanEmpty.className = 'text-xs text-muted-foreground';
       spanEmpty.textContent = '-';
-      td3.appendChild(spanEmpty);
+      td4.appendChild(spanEmpty);
     }
     
-    // Coluna 4: Endereço
-    const td4 = document.createElement('td');
-    td4.className = 'px-6 py-4 text-sm text-foreground';
-    td4.textContent = endereco;
-    
-    // Coluna 5: Município
+    // Coluna 5: Endereço
     const td5 = document.createElement('td');
     td5.className = 'px-6 py-4 text-sm text-foreground';
-    td5.textContent = municipio;
+    td5.textContent = endereco;
     
-    // Coluna 6: CEP
+    // Coluna 6: Município
     const td6 = document.createElement('td');
     td6.className = 'px-6 py-4 text-sm text-foreground';
-    td6.textContent = cep;
+    td6.textContent = municipio;
     
-    // Coluna 7: Telefone
+    // Coluna 7: CEP
     const td7 = document.createElement('td');
     td7.className = 'px-6 py-4 text-sm text-foreground';
-    td7.textContent = telefone;
+    td7.textContent = cep;
     
-    // Coluna 8: Site
+    // Coluna 8: Telefone
     const td8 = document.createElement('td');
-    td8.className = 'px-6 py-4 text-sm';
+    td8.className = 'px-6 py-4 text-sm text-foreground';
+    td8.textContent = telefone;
+    
+    // Coluna 9: Site
+    const td9 = document.createElement('td');
+    td9.className = 'px-6 py-4 text-sm';
     if (site) {
       const aSite = document.createElement('a');
       aSite.href = site;
@@ -413,23 +429,23 @@ function updateTable() {
       aSite.className = 'text-primary hover:underline text-xs';
       aSite.title = site;
       aSite.textContent = 'Acessar';
-      td8.appendChild(aSite);
+      td9.appendChild(aSite);
     } else {
       const spanSite = document.createElement('span');
       spanSite.className = 'text-foreground';
       spanSite.textContent = '-';
-      td8.appendChild(spanSite);
+      td9.appendChild(spanSite);
     }
     
-    // Coluna 9: Ações
-    const td9 = document.createElement('td');
-    td9.className = 'px-6 py-4';
+    // Coluna 10: Ações
+    const td10 = document.createElement('td');
+    td10.className = 'px-6 py-4';
     const aDetalhes = document.createElement('a');
     aDetalhes.href = `https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}`;
     aDetalhes.target = '_blank';
     aDetalhes.className = 'text-primary hover:underline text-sm font-medium';
     aDetalhes.textContent = 'Ver detalhes';
-    td9.appendChild(aDetalhes);
+    td10.appendChild(aDetalhes);
     
     // Adicionar colunas à linha
     tr.appendChild(td1);
@@ -441,6 +457,7 @@ function updateTable() {
     tr.appendChild(td7);
     tr.appendChild(td8);
     tr.appendChild(td9);
+    tr.appendChild(td10);
     
     // Adicionar linha à tabela
     tableBody.appendChild(tr);
