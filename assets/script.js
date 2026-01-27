@@ -4,6 +4,7 @@ const state = {
   filteredSpaces: [],
   stats: null,
   filters: {
+    busca: '',
     municipio: '',
     area: '',
     dataCriacao: ''
@@ -25,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function initializeEventListeners() {
   const syncBtn = document.getElementById('syncBtn');
   const exportBtn = document.getElementById('exportBtn');
+  const filterBusca = document.getElementById('filterBusca');
   const filterMunicipio = document.getElementById('filterMunicipio');
   const filterArea = document.getElementById('filterArea');
 
@@ -34,6 +36,13 @@ function initializeEventListeners() {
 
   if (exportBtn) {
     exportBtn.addEventListener('click', exportToCSV);
+  }
+
+  if (filterBusca) {
+    filterBusca.addEventListener('input', (e) => {
+      state.filters.busca = e.target.value;
+      loadSpaces();
+    });
   }
 
   if (filterMunicipio) {
@@ -101,6 +110,10 @@ async function loadSpaces() {
       limit: state.itemsPerPage,
       _t: Date.now()
     });
+
+    if (state.filters.busca) {
+      params.append('busca', state.filters.busca);
+    }
 
     if (state.filters.municipio) {
       params.append('municipio', state.filters.municipio);
@@ -502,6 +515,10 @@ function exportToCSV() {
   const params = new URLSearchParams({
     _t: Date.now()
   });
+  
+  if (state.filters.busca) {
+    params.append('busca', state.filters.busca);
+  }
   
   if (state.filters.municipio) {
     params.append('municipio', state.filters.municipio);

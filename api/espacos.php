@@ -15,6 +15,7 @@ try {
     $cache = RedisCache::getInstance();
     
     // Parâmetros
+    $busca = $_GET['busca'] ?? null;
     $municipio = $_GET['municipio'] ?? null;
     $area = $_GET['area'] ?? null;
     $dataCriacao = $_GET['data_criacao'] ?? null;
@@ -23,7 +24,7 @@ try {
     $offset = ($page - 1) * $limit;
     
     // Chave de cache
-    $cacheKey = "espacos:" . md5(json_encode(['municipio' => $municipio, 'area' => $area, 'data_criacao' => $dataCriacao, 'page' => $page, 'limit' => $limit]));
+    $cacheKey = "espacos:" . md5(json_encode(['busca' => $busca, 'municipio' => $municipio, 'area' => $area, 'data_criacao' => $dataCriacao, 'page' => $page, 'limit' => $limit]));
     
     // Tenta buscar do cache
     if ($cache->isConnected()) {
@@ -50,6 +51,20 @@ try {
     
     // Filtro obrigatório: nome não vazio e não só espaços
     $where[] = "TRIM(e.nome) != ''";
+    
+    // Filtro de busca por nome ou ID
+    if ($busca) {
+        $buscaTrim = trim($busca);
+        // Se for numérico, busca por ID, senão busca por nome
+        if (is_numeric($buscaTrim)) {
+            $where[] = "(e.external_id = :busca_id OR e.nome LIKE :busca_nome)";
+            $params['busca_id'] = (int)$buscaTrim;
+            $params['busca_nome'] = "%{$buscaTrim}%";
+        } else {
+            $where[] = "e.nome LIKE :busca_nome";
+            $params['busca_nome'] = "%{$buscaTrim}%";
+        }
+    }
     
     // Filtros
     if ($municipio) {

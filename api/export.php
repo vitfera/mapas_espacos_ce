@@ -14,6 +14,7 @@ try {
     $db = Database::getInstance()->getConnection();
     
     // Parâmetros
+    $busca = $_GET['busca'] ?? null;
     $municipio = $_GET['municipio'] ?? null;
     $area = $_GET['area'] ?? null;
     $dataCriacao = $_GET['data_criacao'] ?? null;
@@ -43,6 +44,20 @@ try {
     
     // Filtro obrigatório: nome não vazio
     $where[] = "TRIM(e.nome) != ''";
+    
+    // Filtro de busca
+    if ($busca) {
+        // Se for numérico, busca por ID ou nome
+        if (is_numeric($busca)) {
+            $where[] = "(e.external_id = :busca_id OR e.nome LIKE :busca_nome)";
+            $params['busca_id'] = (int)$busca;
+            $params['busca_nome'] = "%$busca%";
+        } else {
+            // Se for texto, busca apenas no nome
+            $where[] = "e.nome LIKE :busca_nome";
+            $params['busca_nome'] = "%$busca%";
+        }
+    }
     
     // Filtros
     if ($municipio) {
