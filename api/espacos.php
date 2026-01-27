@@ -48,6 +48,9 @@ try {
     $where = [];
     $params = [];
     
+    // Filtro obrigatório: nome não vazio e não só espaços
+    $where[] = "TRIM(e.nome) != ''";
+    
     // Filtros
     if ($municipio) {
         $where[] = "e.municipio = :municipio";

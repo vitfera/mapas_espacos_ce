@@ -128,6 +128,11 @@ async function loadSpaces() {
     state.spaces = result.data;
     state.filteredSpaces = result.data;
     
+    console.log('State atualizado:', {
+      spaces: state.spaces.length,
+      filteredSpaces: state.filteredSpaces.length
+    });
+    
     updateTable();
     updateTableCount(result.pagination?.total || result.data.length);
   } catch (error) {
@@ -289,7 +294,12 @@ function updateChart() {
 // Atualiza tabela
 function updateTable() {
   const tableBody = document.getElementById('tableBody');
-  if (!tableBody) return;
+  if (!tableBody) {
+    console.error('tableBody não encontrado');
+    return;
+  }
+  
+  console.log('Renderizando tabela com', state.filteredSpaces.length, 'espaços');
 
   if (state.filteredSpaces.length === 0) {
     tableBody.innerHTML = `
