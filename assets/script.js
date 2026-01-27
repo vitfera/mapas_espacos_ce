@@ -319,16 +319,17 @@ function updateTable() {
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-muted/20 transition-colors';
     
-    const nome = (space.nome || 'Sem nome').trim();
+    // Dados já vêm sanitizados do backend
+    const nome = space.nome || 'Sem nome';
     const initials = nome.substring(0, 2).toUpperCase();
     const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
-    const descricao = (space.descricao || '-').trim();
+    const descricao = space.descricao || '-';
     const descricaoTruncated = descricao.length > 80 ? descricao.substring(0, 80) + '...' : descricao;
-    const endereco = (space.endereco || '-').trim();
-    const municipio = (space.municipio || '-').trim();
-    const cep = (space.cep || '-').trim();
-    const telefone = (space.telefone || '-').trim();
-    const site = space.site ? space.site.trim() : null;
+    const endereco = space.endereco || '-';
+    const municipio = space.municipio || '-';
+    const cep = space.cep || '-';
+    const telefone = space.telefone || '-';
+    const site = space.site || null;
     
     // Coluna 1: Nome
     const td1 = document.createElement('td');

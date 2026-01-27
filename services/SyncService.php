@@ -147,6 +147,30 @@ class SyncService {
     }
     
     /**
+     * Limpa string removendo caracteres problemáticos e código malicioso
+     */
+    private function sanitizeString($str) {
+        if ($str === null || $str === '') return null;
+        
+        // Remove tags HTML/XML completamente
+        $str = strip_tags($str);
+        
+        // Remove aspas duplas extras no início e fim
+        $str = preg_replace('/^"+|"+$/', '', $str);
+        
+        // Normaliza espaços em branco
+        $str = preg_replace('/\s+/', ' ', $str);
+        
+        // Remove caracteres de controle exceto quebras de linha e tabs
+        $str = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $str);
+        
+        // Trim final
+        $str = trim($str);
+        
+        return $str === '' ? null : $str;
+    }
+    
+    /**
      * Extrai dados do espaço da API para formato do banco
      */
     private function extractSpaceData($apiSpace) {
@@ -156,27 +180,33 @@ class SyncService {
             return mb_substr($str, 0, $length);
         };
         
-        $nome = isset($apiSpace['name']) ? trim($apiSpace['name']) : '';
+        // Helper para sanitizar e truncar
+        $sanitizeAndTruncate = function($str, $length) use ($truncate) {
+            return $truncate($this->sanitizeString($str), $length);
+        };
+        
+        $nome = isset($apiSpace['name']) ? $this->sanitizeString($apiSpace['name']) : '';
         if ($nome === '' || $nome === null) {
             $nome = 'Sem nome';
         }
-        $municipio = isset($apiSpace['En_Municipio']) ? trim($apiSpace['En_Municipio']) : '';
+        $municipio = isset($apiSpace['En_Municipio']) ? $this->sanitizeString($apiSpace['En_Municipio']) : '';
         if ($municipio === '' || $municipio === null) {
             $municipio = 'Não informado';
         }
+        
         return [
             'external_id' => $apiSpace['id'],
             'parent_external_id' => !empty($apiSpace['parent']['id']) ? (int)$apiSpace['parent']['id'] : null,
             'nome' => $truncate($nome, 255),
-            'descricao' => $apiSpace['shortDescription'] ?? $apiSpace['longDescription'] ?? null,
-            'endereco' => $truncate($apiSpace['location']['address'] ?? null, 255),
+            'descricao' => $sanitizeAndTruncate($apiSpace['shortDescription'] ?? $apiSpace['longDescription'] ?? null, 65535),
+            'endereco' => $sanitizeAndTruncate($apiSpace['location']['address'] ?? null, 255),
             'municipio' => $truncate($municipio, 100),
-            'cep' => $truncate($apiSpace['En_CEP'] ?? null, 20),
+            'cep' => $sanitizeAndTruncate($apiSpace['En_CEP'] ?? null, 20),
             'latitude' => !empty($apiSpace['location']['latitude']) ? (float)$apiSpace['location']['latitude'] : null,
             'longitude' => !empty($apiSpace['location']['longitude']) ? (float)$apiSpace['location']['longitude'] : null,
-            'telefone' => $truncate($apiSpace['telefonePublico'] ?? null, 50),
-            'email' => $truncate($apiSpace['emailPublico'] ?? null, 255),
-            'site' => $truncate($apiSpace['site'] ?? null, 255),
+            'telefone' => $sanitizeAndTruncate($apiSpace['telefonePublico'] ?? null, 50),
+            'email' => $sanitizeAndTruncate($apiSpace['emailPublico'] ?? null, 255),
+            'site' => $sanitizeAndTruncate($apiSpace['site'] ?? null, 255),
             'acessibilidade' => !empty($apiSpace['acessibilidade']) ? 1 : 0
         ];
     }
