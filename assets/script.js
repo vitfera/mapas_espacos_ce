@@ -15,6 +15,14 @@ const state = {
 // Configuração da API
 const API_BASE = '/api';
 
+// Função para escapar HTML e prevenir XSS
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
 // Inicialização quando o DOM estiver carregado
 document.addEventListener('DOMContentLoaded', () => {
   initializeEventListeners();
@@ -314,10 +322,16 @@ function updateTable() {
 
   tableBody.innerHTML = state.filteredSpaces
     .map(space => {
-      const initials = space.nome ? space.nome.substring(0, 2).toUpperCase() : 'EC';
+      const nome = escapeHtml(space.nome || 'Sem nome');
+      const initials = nome.substring(0, 2).toUpperCase();
       const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
-      const descricao = space.descricao || '-';
+      const descricao = escapeHtml(space.descricao) || '-';
       const descricaoTruncated = descricao.length > 80 ? descricao.substring(0, 80) + '...' : descricao;
+      const endereco = escapeHtml(space.endereco) || '-';
+      const municipio = escapeHtml(space.municipio) || '-';
+      const cep = escapeHtml(space.cep) || '-';
+      const telefone = escapeHtml(space.telefone) || '-';
+      const site = space.site ? escapeHtml(space.site) : null;
       
       return `
       <tr class="hover:bg-muted/20 transition-colors">
@@ -327,7 +341,7 @@ function updateTable() {
               ${initials}
             </div>
             <div>
-              <p class="font-medium text-foreground">${space.nome || 'Sem nome'}</p>
+              <p class="font-medium text-foreground">${nome}</p>
               <p class="text-xs text-muted-foreground">ID: ${space.external_id || space.id}</p>
             </div>
           </div>
@@ -338,17 +352,17 @@ function updateTable() {
         <td class="px-6 py-4">
           ${areas.length > 0 ? areas.slice(0, 2).map(area => `
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary mb-1 mr-1">
-              ${area}
+              ${escapeHtml(area)}
             </span>
           `).join('') : '<span class="text-xs text-muted-foreground">-</span>'}
           ${areas.length > 2 ? `<span class="text-xs text-muted-foreground">+${areas.length - 2}</span>` : ''}
         </td>
-        <td class="px-6 py-4 text-sm text-foreground">${space.endereco || '-'}</td>
-        <td class="px-6 py-4 text-sm text-foreground">${space.municipio || '-'}</td>
-        <td class="px-6 py-4 text-sm text-foreground">${space.cep || '-'}</td>
-        <td class="px-6 py-4 text-sm text-foreground">${space.telefone || '-'}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${endereco}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${municipio}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${cep}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${telefone}</td>
         <td class="px-6 py-4 text-sm">
-          ${space.site ? `<a href="${space.site}" target="_blank" class="text-primary hover:underline text-xs" title="${space.site}">Acessar</a>` : '<span class="text-foreground">-</span>'}
+          ${site ? `<a href="${site}" target="_blank" class="text-primary hover:underline text-xs" title="${site}">Acessar</a>` : '<span class="text-foreground">-</span>'}
         </td>
         <td class="px-6 py-4">
           <a href="https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}" target="_blank" class="text-primary hover:underline text-sm font-medium">
