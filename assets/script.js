@@ -15,14 +15,6 @@ const state = {
 // Configuração da API
 const API_BASE = '/api';
 
-// Função para escapar HTML e prevenir XSS
-function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
 // Inicialização quando o DOM estiver carregado
 document.addEventListener('DOMContentLoaded', () => {
   initializeEventListeners();
@@ -320,59 +312,138 @@ function updateTable() {
     return;
   }
 
-  tableBody.innerHTML = state.filteredSpaces
-    .map(space => {
-      const nome = escapeHtml(space.nome || 'Sem nome');
-      const initials = nome.substring(0, 2).toUpperCase();
-      const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
-      const descricao = escapeHtml(space.descricao) || '-';
-      const descricaoTruncated = descricao.length > 80 ? descricao.substring(0, 80) + '...' : descricao;
-      const endereco = escapeHtml(space.endereco) || '-';
-      const municipio = escapeHtml(space.municipio) || '-';
-      const cep = escapeHtml(space.cep) || '-';
-      const telefone = escapeHtml(space.telefone) || '-';
-      const site = space.site ? escapeHtml(space.site) : null;
-      
-      return `
-      <tr class="hover:bg-muted/20 transition-colors">
-        <td class="px-6 py-4">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-semibold">
-              ${initials}
-            </div>
-            <div>
-              <p class="font-medium text-foreground">${nome}</p>
-              <p class="text-xs text-muted-foreground">ID: ${space.external_id || space.id}</p>
-            </div>
-          </div>
-        </td>
-        <td class="px-6 py-4 text-sm text-foreground max-w-xs">
-          <span title="${descricao}">${descricaoTruncated}</span>
-        </td>
-        <td class="px-6 py-4">
-          ${areas.length > 0 ? areas.slice(0, 2).map(area => `
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary mb-1 mr-1">
-              ${escapeHtml(area)}
-            </span>
-          `).join('') : '<span class="text-xs text-muted-foreground">-</span>'}
-          ${areas.length > 2 ? `<span class="text-xs text-muted-foreground">+${areas.length - 2}</span>` : ''}
-        </td>
-        <td class="px-6 py-4 text-sm text-foreground">${endereco}</td>
-        <td class="px-6 py-4 text-sm text-foreground">${municipio}</td>
-        <td class="px-6 py-4 text-sm text-foreground">${cep}</td>
-        <td class="px-6 py-4 text-sm text-foreground">${telefone}</td>
-        <td class="px-6 py-4 text-sm">
-          ${site ? `<a href="${site}" target="_blank" class="text-primary hover:underline text-xs" title="${site}">Acessar</a>` : '<span class="text-foreground">-</span>'}
-        </td>
-        <td class="px-6 py-4">
-          <a href="https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}" target="_blank" class="text-primary hover:underline text-sm font-medium">
-            Ver detalhes
-          </a>
-        </td>
-      </tr>
-    `;
-    })
-    .join('');
+  // Limpar conteúdo existente
+  tableBody.innerHTML = '';
+
+  state.filteredSpaces.forEach(space => {
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-muted/20 transition-colors';
+    
+    const nome = (space.nome || 'Sem nome').trim();
+    const initials = nome.substring(0, 2).toUpperCase();
+    const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
+    const descricao = (space.descricao || '-').trim();
+    const descricaoTruncated = descricao.length > 80 ? descricao.substring(0, 80) + '...' : descricao;
+    const endereco = (space.endereco || '-').trim();
+    const municipio = (space.municipio || '-').trim();
+    const cep = (space.cep || '-').trim();
+    const telefone = (space.telefone || '-').trim();
+    const site = space.site ? space.site.trim() : null;
+    
+    // Coluna 1: Nome
+    const td1 = document.createElement('td');
+    td1.className = 'px-6 py-4';
+    const div1 = document.createElement('div');
+    div1.className = 'flex items-center gap-3';
+    const avatarDiv = document.createElement('div');
+    avatarDiv.className = 'w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-semibold';
+    avatarDiv.textContent = initials;
+    const infoDiv = document.createElement('div');
+    const pNome = document.createElement('p');
+    pNome.className = 'font-medium text-foreground';
+    pNome.textContent = nome;
+    const pId = document.createElement('p');
+    pId.className = 'text-xs text-muted-foreground';
+    pId.textContent = `ID: ${space.external_id || space.id}`;
+    infoDiv.appendChild(pNome);
+    infoDiv.appendChild(pId);
+    div1.appendChild(avatarDiv);
+    div1.appendChild(infoDiv);
+    td1.appendChild(div1);
+    
+    // Coluna 2: Descrição
+    const td2 = document.createElement('td');
+    td2.className = 'px-6 py-4 text-sm text-foreground max-w-xs';
+    const spanDesc = document.createElement('span');
+    spanDesc.title = descricao;
+    spanDesc.textContent = descricaoTruncated;
+    td2.appendChild(spanDesc);
+    
+    // Coluna 3: Áreas
+    const td3 = document.createElement('td');
+    td3.className = 'px-6 py-4';
+    if (areas.length > 0) {
+      areas.slice(0, 2).forEach(area => {
+        const spanArea = document.createElement('span');
+        spanArea.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary mb-1 mr-1';
+        spanArea.textContent = area;
+        td3.appendChild(spanArea);
+      });
+      if (areas.length > 2) {
+        const spanMore = document.createElement('span');
+        spanMore.className = 'text-xs text-muted-foreground';
+        spanMore.textContent = `+${areas.length - 2}`;
+        td3.appendChild(spanMore);
+      }
+    } else {
+      const spanEmpty = document.createElement('span');
+      spanEmpty.className = 'text-xs text-muted-foreground';
+      spanEmpty.textContent = '-';
+      td3.appendChild(spanEmpty);
+    }
+    
+    // Coluna 4: Endereço
+    const td4 = document.createElement('td');
+    td4.className = 'px-6 py-4 text-sm text-foreground';
+    td4.textContent = endereco;
+    
+    // Coluna 5: Município
+    const td5 = document.createElement('td');
+    td5.className = 'px-6 py-4 text-sm text-foreground';
+    td5.textContent = municipio;
+    
+    // Coluna 6: CEP
+    const td6 = document.createElement('td');
+    td6.className = 'px-6 py-4 text-sm text-foreground';
+    td6.textContent = cep;
+    
+    // Coluna 7: Telefone
+    const td7 = document.createElement('td');
+    td7.className = 'px-6 py-4 text-sm text-foreground';
+    td7.textContent = telefone;
+    
+    // Coluna 8: Site
+    const td8 = document.createElement('td');
+    td8.className = 'px-6 py-4 text-sm';
+    if (site) {
+      const aSite = document.createElement('a');
+      aSite.href = site;
+      aSite.target = '_blank';
+      aSite.className = 'text-primary hover:underline text-xs';
+      aSite.title = site;
+      aSite.textContent = 'Acessar';
+      td8.appendChild(aSite);
+    } else {
+      const spanSite = document.createElement('span');
+      spanSite.className = 'text-foreground';
+      spanSite.textContent = '-';
+      td8.appendChild(spanSite);
+    }
+    
+    // Coluna 9: Ações
+    const td9 = document.createElement('td');
+    td9.className = 'px-6 py-4';
+    const aDetalhes = document.createElement('a');
+    aDetalhes.href = `https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}`;
+    aDetalhes.target = '_blank';
+    aDetalhes.className = 'text-primary hover:underline text-sm font-medium';
+    aDetalhes.textContent = 'Ver detalhes';
+    td9.appendChild(aDetalhes);
+    
+    // Adicionar colunas à linha
+    tr.appendChild(td1);
+    tr.appendChild(td2);
+    tr.appendChild(td3);
+    tr.appendChild(td4);
+    tr.appendChild(td5);
+    tr.appendChild(td6);
+    tr.appendChild(td7);
+    tr.appendChild(td8);
+    tr.appendChild(td9);
+    
+    // Adicionar linha à tabela
+    tableBody.appendChild(tr);
+  });
 }
 
 // Atualiza contador da tabela
