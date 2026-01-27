@@ -353,75 +353,60 @@ function updateTable() {
     div1.appendChild(infoDiv);
     td1.appendChild(div1);
     
-    // Coluna 2: Espaço Pai
+    // Coluna 2: Descrição
     const td2 = document.createElement('td');
-    td2.className = 'px-6 py-4 text-sm text-foreground';
-    if (parent_name) {
-      const spanParent = document.createElement('span');
-      spanParent.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20';
-      spanParent.textContent = parent_name;
-      td2.appendChild(spanParent);
-    } else {
-      const spanEmpty = document.createElement('span');
-      spanEmpty.className = 'text-muted-foreground';
-      spanEmpty.textContent = '-';
-      td2.appendChild(spanEmpty);
-    }
-    
-    // Coluna 3: Descrição
-    const td3 = document.createElement('td');
-    td3.className = 'px-6 py-4 text-sm text-foreground max-w-xs';
+    td2.className = 'px-6 py-4 text-sm text-foreground max-w-xs';
     const spanDesc = document.createElement('span');
     spanDesc.title = descricao;
     spanDesc.textContent = descricaoTruncated;
-    td3.appendChild(spanDesc);
+    td2.appendChild(spanDesc);
     
-    // Coluna 4: Áreas
-    const td4 = document.createElement('td');
-    td4.className = 'px-6 py-4';
+    // Coluna 3: Áreas
+    const td3 = document.createElement('td');
+    td3.className = 'px-6 py-4';
     if (areas.length > 0) {
       areas.slice(0, 2).forEach(area => {
         const spanArea = document.createElement('span');
         spanArea.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary mb-1 mr-1';
         spanArea.textContent = area;
-        td4.appendChild(spanArea);
+        td3.appendChild(spanArea);
       });
       if (areas.length > 2) {
         const spanMore = document.createElement('span');
         spanMore.className = 'text-xs text-muted-foreground';
         spanMore.textContent = `+${areas.length - 2}`;
-        td4.appendChild(spanMore);
+        td3.appendChild(spanMore);
       }
     } else {
       const spanEmpty = document.createElement('span');
       spanEmpty.className = 'text-xs text-muted-foreground';
       spanEmpty.textContent = '-';
-      td4.appendChild(spanEmpty);
+      td3.appendChild(spanEmpty);
     }
     
-    // Coluna 5: Endereço
+    // Coluna 4: Endereço
+    const td4 = document.createElement('td');
+    td4.className = 'px-6 py-4 text-sm text-foreground';
+    td4.textContent = endereco;
+    
+    // Coluna 5: Município
     const td5 = document.createElement('td');
     td5.className = 'px-6 py-4 text-sm text-foreground';
-    td5.textContent = endereco;
+    td5.textContent = municipio;
     
-    // Coluna 6: Município
+    // Coluna 6: CEP
     const td6 = document.createElement('td');
     td6.className = 'px-6 py-4 text-sm text-foreground';
-    td6.textContent = municipio;
+    td6.textContent = cep;
     
-    // Coluna 7: CEP
+    // Coluna 7: Telefone
     const td7 = document.createElement('td');
     td7.className = 'px-6 py-4 text-sm text-foreground';
-    td7.textContent = cep;
+    td7.textContent = telefone;
     
-    // Coluna 8: Telefone
+    // Coluna 8: Site
     const td8 = document.createElement('td');
-    td8.className = 'px-6 py-4 text-sm text-foreground';
-    td8.textContent = telefone;
-    
-    // Coluna 9: Site
-    const td9 = document.createElement('td');
-    td9.className = 'px-6 py-4 text-sm';
+    td8.className = 'px-6 py-4 text-sm';
     if (site) {
       const aSite = document.createElement('a');
       aSite.href = site;
@@ -429,12 +414,27 @@ function updateTable() {
       aSite.className = 'text-primary hover:underline text-xs';
       aSite.title = site;
       aSite.textContent = 'Acessar';
-      td9.appendChild(aSite);
+      td8.appendChild(aSite);
     } else {
       const spanSite = document.createElement('span');
       spanSite.className = 'text-foreground';
       spanSite.textContent = '-';
-      td9.appendChild(spanSite);
+      td8.appendChild(spanSite);
+    }
+    
+    // Coluna 9: Espaço Pai
+    const td9 = document.createElement('td');
+    td9.className = 'px-6 py-4 text-sm text-foreground';
+    if (parent_name) {
+      const spanParent = document.createElement('span');
+      spanParent.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20';
+      spanParent.textContent = parent_name;
+      td9.appendChild(spanParent);
+    } else {
+      const spanEmpty = document.createElement('span');
+      spanEmpty.className = 'text-muted-foreground';
+      spanEmpty.textContent = '-';
+      td9.appendChild(spanEmpty);
     }
     
     // Coluna 10: Ações
