@@ -173,6 +173,8 @@ button {
 /* Table */
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; }
+td a { color: hsl(var(--primary)) !important; }
+td a:hover { text-decoration: underline; }
 
 .w-full { width: 100%; }
 .w-6 { width: 1.5rem; }

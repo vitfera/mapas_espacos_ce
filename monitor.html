@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monitor de Sincronização - Mapas de Espaços Culturais</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        font-family: 'Courier New', monospace;
+        background: #1e1e1e;
+        color: #d4d4d4;
+        padding: 20px;
+        min-height: 100vh;
+      }
+      
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+      
+      header {
+        margin-bottom: 20px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #3ca856;
+      }
+      
+      h1 {
+        color: #3ca856;
+        font-size: 24px;
+        margin-bottom: 10px;
+      }
+      
+      .controls {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+      }
+      
+      button {
+        padding: 8px 16px;
+        background: #3ca856;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
+      }
+      
+      button:hover {
+        background: #2d8043;
+      }
+      
+      button:disabled {
+        background: #555;
+        cursor: not-allowed;
+      }
+      
+      .status {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 3px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-left: 10px;
+      }
+      
+      .status.running {
+        background: #ff9800;
+        color: white;
+      }
+      
+      .status.success {
+        background: #3ca856;
+        color: white;
+      }
+      
+      .status.error {
+        background: #f44336;
+        color: white;
+      }
+      
+      .log-container {
+        background: #252526;
+        border: 1px solid #3e3e42;
+        border-radius: 4px;
+        padding: 15px;
+        height: 600px;
+        overflow-y: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      
+      .log-line {
+        margin-bottom: 2px;
+      }
+      
+      .log-line.error {
+        color: #f48771;
+      }
+      
+      .log-line.success {
+        color: #89d185;
+      }
+      
+      .log-line.info {
+        color: #75beff;
+      }
+      
+      .log-line.header {
+        color: #3ca856;
+        font-weight: bold;
+        margin-top: 10px;
+      }
+      
+      .refresh-info {
+        color: #888;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+      
+      .footer {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #3e3e42;
+        color: #888;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Monitor de Sincronização <span class="status" id="statusBadge">Aguardando...</span></h1>
+        <p>Acompanhe os logs de sincronização em tempo real</p>
+        <div class="controls">
+          <button id="refreshBtn">🔄 Atualizar Agora</button>
+          <button id="clearBtn">🗑️ Limpar Logs</button>
+          <input type="checkbox" id="autoRefresh" checked>
+          <label for="autoRefresh">Auto-atualizar (5s)</label>
+        </div>
+      </header>
+      
+      <div class="log-container" id="logContainer">
+        <div class="log-line info">Carregando logs...</div>
+      </div>
+      
+      <div class="refresh-info">
+        ⏱️ Última atualização: <span id="lastUpdate">aguardando...</span>
+      </div>
+      
+      <div class="footer">
+        <p>💡 Dica: Você também pode usar <code>tail -f logs/sync.log</code> no terminal para monitorar em tempo real</p>
+      </div>
+    </div>
+    
+    <script>
+      const logContainer = document.getElementById('logContainer');
+      const statusBadge = document.getElementById('statusBadge');
+      const lastUpdate = document.getElementById('lastUpdate');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const autoRefresh = document.getElementById('autoRefresh');
+      
+      let autoRefreshInterval = null;
+      
+      async function loadLogs() {
+        try {
+          const response = await fetch('/api/logs.php?lines=200');
+          if (!response.ok) throw new Error('Erro ao carregar logs');
+          
+          const content = await response.text();
+          
+          logContainer.innerHTML = '';
+          
+          if (!content.trim()) {
+            logContainer.innerHTML = '<div class="log-line info">Nenhum log disponível</div>';
+            return;
+          }
+          
+          const lines = content.split('\n');
+          
+          lines.forEach(line => {
+            if (!line.trim()) return;
+            
+            const logLine = document.createElement('div');
+            logLine.className = 'log-line';
+            
+            // Colorir diferentes tipos de linhas
+            if (line.includes('ERRO') || line.includes('ERROR')) {
+              logLine.classList.add('error');
+            } else if (line.includes('sucesso') || line.includes('FIM') || line.includes('concluída')) {
+              logLine.classList.add('success');
+            } else if (line.includes('IN\u00cdCIO') || line.includes('======')) {
+              logLine.classList.add('header');
+            } else if (line.includes('[')) {
+              logLine.classList.add('info');
+            }
+            
+            logLine.textContent = line;
+            logContainer.appendChild(logLine);
+          });
+          
+          // Auto-scroll para o final
+          logContainer.scrollTop = logContainer.scrollHeight;
+          
+          // Atualizar timestamp
+          lastUpdate.textContent = new Date().toLocaleTimeString('pt-BR');
+          
+          // Detectar status
+          if (content.includes('em_progresso')) {
+            statusBadge.textContent = '🔄 Sincronizando...';
+            statusBadge.className = 'status running';
+          } else if (content.includes('concluída com sucesso')) {
+            statusBadge.textContent = '✓ Concluído';
+            statusBadge.className = 'status success';
+          } else if (content.includes('ERRO')) {
+            statusBadge.textContent = '✗ Erro';
+            statusBadge.className = 'status error';
+          }
+          
+        } catch (error) {
+          logContainer.innerHTML = '<div class="log-line error">❌ Erro ao carregar logs: ' + error.message + '</div>';
+        }
+      }
+      
+      // Carregar logs ao iniciar
+      loadLogs();
+      
+      // Botões
+      refreshBtn.addEventListener('click', loadLogs);
+      clearBtn.addEventListener('click', async () => {
+        if (confirm('Deseja limpar os logs?')) {
+          try {
+            // Isso seria uma chamada para limpar, vamos apenas recarregar
+            logContainer.innerHTML = '<div class="log-line info">Logs limpos</div>';
+          } catch (error) {
+            alert('Erro ao limpar logs');
+          }
+        }
+      });
+      
+      // Auto-refresh
+      autoRefresh.addEventListener('change', (e) => {
+        if (e.target.checked) {
+          autoRefreshInterval = setInterval(loadLogs, 5000);
+        } else {
+          clearInterval(autoRefreshInterval);
+        }
+      });
+      
+      // Iniciar auto-refresh se checkbox está marcado
+      if (autoRefresh.checked) {
+        autoRefreshInterval = setInterval(loadLogs, 5000);
+      }
+    </script>
+  </body>
+</html>

@@ -12,11 +12,29 @@ class SyncService {
     private $cache;
     private $api;
     private $syncLogId;
+    private $logFile;
     
     public function __construct() {
         $this->db = Database::getInstance()->getConnection();
         $this->cache = RedisCache::getInstance();
         $this->api = new MapaCulturalAPI();
+        $this->logFile = __DIR__ . '/../logs/sync.log';
+        
+        // Criar diretório se não existir
+        $logDir = dirname($this->logFile);
+        if (!is_dir($logDir)) {
+            mkdir($logDir, 0755, true);
+        }
+    }
+    
+    /**
+     * Escreve mensagem no arquivo de log
+     */
+    private function log($message) {
+        $timestamp = date('Y-m-d H:i:s');
+        $logMessage = "[$timestamp] $message\n";
+        file_put_contents($this->logFile, $logMessage, FILE_APPEND);
+        error_log($logMessage);
     }
     
     /**
@@ -24,10 +42,15 @@ class SyncService {
      */
     public function syncSpaces() {
         // Inicia log de sincronização
+        $this->log('========================================');
+        $this->log('INÍCIO DA SINCRONIZAÇÃO');
+        $this->log('========================================');
+        
         $this->syncLogId = $this->createSyncLog();
         
         try {
             $this->updateSyncLog('em_progresso');
+            $this->log('Status atualizado para: em_progresso');
             
             $stats = [
                 'total' => 0,
@@ -37,11 +60,13 @@ class SyncService {
             ];
             
             // Busca todos os espaços da API
+            $this->log('Iniciando busca de espaços da API...');
             $spaces = $this->api->getAllSpaces(function($page, $pageCount, $total) {
-                echo "Página $page: $pageCount espaços | Total: $total\n";
+                $this->log("Página $page: $pageCount espaços | Total: $total");
             });
             
             $stats['total'] = count($spaces);
+            $this->log("Total de espaços encontrados: {$stats['total']}");
             
             // Processa cada espaço
             foreach ($spaces as $space) {
@@ -56,12 +81,22 @@ class SyncService {
                     
                 } catch (Exception $e) {
                     $stats['erros']++;
+                    $this->log("ERRO ao processar espaço ID {$space['id']}: " . $e->getMessage());
                     error_log("Erro ao processar espaço ID {$space['id']}: " . $e->getMessage());
                 }
             }
             
+            // Log de resumó
+            $this->log("====== RESUMO DA SINCRONIZAÇÃO ======");
+            $this->log("Total de espaços: {$stats['total']}");
+            $this->log("Novos: {$stats['novos']}");
+            $this->log("Atualizados: {$stats['atualizados']}");
+            $this->log("Erros: {$stats['erros']}");
+            
             // Finaliza log
             $this->finalizeSyncLog('concluido', $stats);
+            $this->log('Sincronização concluída com sucesso!');
+            $this->log('========================================');
             
             // Limpa cache
             $this->invalidateCache();
@@ -69,6 +104,7 @@ class SyncService {
             return $stats;
             
         } catch (Exception $e) {
+            $this->log('ERRO NA SINCRONIZAÇÃO: ' . $e->getMessage());
             $this->finalizeSyncLog('erro', null, $e->getMessage());
             throw $e;
         }
