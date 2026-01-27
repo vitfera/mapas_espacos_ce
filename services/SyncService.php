@@ -130,6 +130,7 @@ class SyncService {
         }
         return [
             'external_id' => $apiSpace['id'],
+            'parent_external_id' => !empty($apiSpace['parent']['id']) ? (int)$apiSpace['parent']['id'] : null,
             'nome' => $truncate($nome, 255),
             'descricao' => $apiSpace['shortDescription'] ?? $apiSpace['longDescription'] ?? null,
             'endereco' => $truncate($apiSpace['location']['address'] ?? null, 255),
@@ -151,15 +152,16 @@ class SyncService {
         // Remove chaves que não devem estar no INSERT
         unset($data['id']);
         
-        $sql = "INSERT INTO espacos (external_id, nome, descricao, endereco, municipio, cep, 
+        $sql = "INSERT INTO espacos (external_id, parent_external_id, nome, descricao, endereco, municipio, cep, 
                 latitude, longitude, telefone, email, site, acessibilidade, created_at, updated_at)
-                VALUES (:external_id, :nome, :descricao, :endereco, :municipio, :cep,
+                VALUES (:external_id, :parent_external_id, :nome, :descricao, :endereco, :municipio, :cep,
                 :latitude, :longitude, :telefone, :email, :site, :acessibilidade, NOW(), NOW())";
         
         $stmt = $this->db->prepare($sql);
         
         // Bind dos parâmetros explicitamente
         $stmt->bindValue(':external_id', $data['external_id'], PDO::PARAM_INT);
+        $stmt->bindValue(':parent_external_id', $data['parent_external_id'], $data['parent_external_id'] === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':nome', $data['nome'], PDO::PARAM_STR);
         $stmt->bindValue(':descricao', $data['descricao'], $data['descricao'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':endereco', $data['endereco'], $data['endereco'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
@@ -182,6 +184,7 @@ class SyncService {
      */
     private function updateSpace($id, $data) {
         $sql = "UPDATE espacos SET 
+                parent_external_id = :parent_external_id,
                 nome = :nome,
                 descricao = :descricao,
                 endereco = :endereco,
@@ -200,6 +203,7 @@ class SyncService {
         
         // Bind dos parâmetros explicitamente
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->bindValue(':parent_external_id', $data['parent_external_id'], $data['parent_external_id'] === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':nome', $data['nome'], PDO::PARAM_STR);
         $stmt->bindValue(':descricao', $data['descricao'], $data['descricao'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':endereco', $data['endereco'], $data['endereco'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);

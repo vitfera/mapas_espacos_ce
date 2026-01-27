@@ -5,7 +5,8 @@ const state = {
   stats: null,
   filters: {
     municipio: '',
-    area: ''
+    area: '',
+    dataCriacao: ''
   },
   currentPage: 1,
   itemsPerPage: 100
@@ -45,6 +46,14 @@ function initializeEventListeners() {
   if (filterArea) {
     filterArea.addEventListener('change', (e) => {
       state.filters.area = e.target.value;
+      loadSpaces();
+    });
+  }
+
+  const filterDataCriacao = document.getElementById('filterDataCriacao');
+  if (filterDataCriacao) {
+    filterDataCriacao.addEventListener('change', (e) => {
+      state.filters.dataCriacao = e.target.value;
       loadSpaces();
     });
   }
@@ -99,6 +108,10 @@ async function loadSpaces() {
 
     if (state.filters.area) {
       params.append('area', state.filters.area);
+    }
+
+    if (state.filters.dataCriacao) {
+      params.append('data_criacao', state.filters.dataCriacao);
     }
 
     const response = await fetch(`${API_BASE}/espacos.php?${params}`);
@@ -281,7 +294,7 @@ function updateTable() {
   if (state.filteredSpaces.length === 0) {
     tableBody.innerHTML = `
       <tr>
-        <td colspan="5" class="px-6 py-12 text-center text-muted-foreground">
+        <td colspan="6" class="px-6 py-12 text-center text-muted-foreground">
           Nenhum espaço encontrado
         </td>
       </tr>
@@ -294,6 +307,7 @@ function updateTable() {
       const initials = space.nome ? space.nome.substring(0, 2).toUpperCase() : 'EC';
       const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
       const hasAccessibility = space.acessibilidade === 1 || space.acessibilidade === '1';
+      const parentNome = space.parent_nome || '';
       
       return `
       <tr class="hover:bg-muted/20 transition-colors">
@@ -304,7 +318,7 @@ function updateTable() {
             </div>
             <div>
               <p class="font-medium text-foreground">${space.nome || 'Sem nome'}</p>
-              <p class="text-xs text-muted-foreground">ID: ${space.id}</p>
+              <p class="text-xs text-muted-foreground">ID: ${space.external_id || space.id}</p>
             </div>
           </div>
         </td>
@@ -321,6 +335,9 @@ function updateTable() {
           <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${hasAccessibility ? 'bg-green-500/10 text-green-500' : 'bg-muted/50 text-muted-foreground'}">
             ${hasAccessibility ? 'Sim' : 'Não'}
           </span>
+        </td>
+        <td class="px-6 py-4 text-sm text-foreground">
+          ${parentNome ? `<span class="text-sm text-foreground" title="Subespaço de: ${parentNome}">${parentNome}</span>` : '<span class="text-xs text-muted-foreground">-</span>'}
         </td>
         <td class="px-6 py-4">
           <a href="https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}" target="_blank" class="text-primary hover:underline text-sm font-medium">
@@ -372,14 +389,14 @@ function exportToCSV() {
     return;
   }
 
-  const headers = ['ID', 'ID Externo', 'Nome', 'Município', 'Áreas de Atuação', 'Acessibilidade'];
+  const headers = ['ID Mapas', 'Nome', 'Município', 'Áreas de Atuação', 'Acessibilidade', 'Espaço Pai'];
   const rows = state.filteredSpaces.map(space => [
-    space.id,
-    space.external_id || '',
+    space.external_id || space.id,
     `"${(space.nome || '').replace(/"/g, '""')}"`,
     space.municipio || '',
     `"${(space.areas || '').replace(/"/g, '""')}"`,
-    (space.acessibilidade === 1 || space.acessibilidade === '1') ? 'Sim' : 'Não'
+    (space.acessibilidade === 1 || space.acessibilidade === '1') ? 'Sim' : 'Não',
+    `"${(space.parent_nome || '').replace(/"/g, '""')}"`
   ]);
 
   const csv = [headers, ...rows].map(row => row.join(',')).join('\n');

@@ -17,12 +17,13 @@ try {
     // Parâmetros
     $municipio = $_GET['municipio'] ?? null;
     $area = $_GET['area'] ?? null;
+    $dataCriacao = $_GET['data_criacao'] ?? null;
     $page = max(1, (int)($_GET['page'] ?? 1));
     $limit = min(100, max(10, (int)($_GET['limit'] ?? 50)));
     $offset = ($page - 1) * $limit;
     
     // Chave de cache
-    $cacheKey = "espacos:" . md5(json_encode(['municipio' => $municipio, 'area' => $area, 'page' => $page, 'limit' => $limit]));
+    $cacheKey = "espacos:" . md5(json_encode(['municipio' => $municipio, 'area' => $area, 'data_criacao' => $dataCriacao, 'page' => $page, 'limit' => $limit]));
     
     // Tenta buscar do cache
     if ($cache->isConnected()) {
@@ -36,10 +37,13 @@ try {
     // Query base
     $sql = "SELECT 
                 e.*,
-                GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as areas
+                GROUP_CONCAT(DISTINCT a.nome SEPARATOR ', ') as areas,
+                p.nome as parent_nome,
+                p.external_id as parent_external_id
             FROM espacos e
             LEFT JOIN espacos_areas ea ON e.id = ea.espaco_id
-            LEFT JOIN areas_atuacao a ON ea.area_id = a.id";
+            LEFT JOIN areas_atuacao a ON ea.area_id = a.id
+            LEFT JOIN espacos p ON e.parent_external_id = p.external_id";
     
     $where = [];
     $params = [];
@@ -53,6 +57,11 @@ try {
     if ($area) {
         $where[] = "a.nome = :area";
         $params['area'] = $area;
+    }
+    
+    if ($dataCriacao) {
+        $where[] = "DATE(e.created_at) >= :data_criacao";
+        $params['data_criacao'] = $dataCriacao;
     }
     
     if (!empty($where)) {
