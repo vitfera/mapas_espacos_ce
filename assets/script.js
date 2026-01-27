@@ -294,7 +294,7 @@ function updateTable() {
   if (state.filteredSpaces.length === 0) {
     tableBody.innerHTML = `
       <tr>
-        <td colspan="6" class="px-6 py-12 text-center text-muted-foreground">
+        <td colspan="9" class="px-6 py-12 text-center text-muted-foreground">
           Nenhum espaço encontrado
         </td>
       </tr>
@@ -306,8 +306,8 @@ function updateTable() {
     .map(space => {
       const initials = space.nome ? space.nome.substring(0, 2).toUpperCase() : 'EC';
       const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
-      const hasAccessibility = space.acessibilidade === 1 || space.acessibilidade === '1';
-      const parentNome = space.parent_nome || '';
+      const descricao = space.descricao || '-';
+      const descricaoTruncated = descricao.length > 80 ? descricao.substring(0, 80) + '...' : descricao;
       
       return `
       <tr class="hover:bg-muted/20 transition-colors">
@@ -322,7 +322,9 @@ function updateTable() {
             </div>
           </div>
         </td>
-        <td class="px-6 py-4 text-sm text-foreground">${space.municipio || '-'}</td>
+        <td class="px-6 py-4 text-sm text-foreground max-w-xs">
+          <span title="${descricao}">${descricaoTruncated}</span>
+        </td>
         <td class="px-6 py-4">
           ${areas.length > 0 ? areas.slice(0, 2).map(area => `
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary mb-1 mr-1">
@@ -331,13 +333,12 @@ function updateTable() {
           `).join('') : '<span class="text-xs text-muted-foreground">-</span>'}
           ${areas.length > 2 ? `<span class="text-xs text-muted-foreground">+${areas.length - 2}</span>` : ''}
         </td>
-        <td class="px-6 py-4">
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${hasAccessibility ? 'bg-green-500/10 text-green-500' : 'bg-muted/50 text-muted-foreground'}">
-            ${hasAccessibility ? 'Sim' : 'Não'}
-          </span>
-        </td>
+        <td class="px-6 py-4 text-sm text-foreground">${space.endereco || '-'}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${space.municipio || '-'}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${space.cep || '-'}</td>
+        <td class="px-6 py-4 text-sm text-foreground">${space.telefone || '-'}</td>
         <td class="px-6 py-4 text-sm text-foreground">
-          ${parentNome ? `<span class="text-sm text-foreground" title="Subespaço de: ${parentNome}">${parentNome}</span>` : '<span class="text-xs text-muted-foreground">-</span>'}
+          ${space.site ? `<a href="${space.site}" target="_blank" class="text-primary hover:underline text-xs" title="${space.site}">Acessar</a>` : '-'}
         </td>
         <td class="px-6 py-4">
           <a href="https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}" target="_blank" class="text-primary hover:underline text-sm font-medium">
