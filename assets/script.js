@@ -395,33 +395,27 @@ function updateFilters() {
 
 // Exporta para CSV
 function exportToCSV() {
-  if (state.filteredSpaces.length === 0) {
-    showError('Nenhum dado para exportar');
-    return;
+  // Construir URL com parâmetros de filtro
+  const params = new URLSearchParams({
+    _t: Date.now()
+  });
+  
+  if (state.filters.municipio) {
+    params.append('municipio', state.filters.municipio);
   }
-
-  const headers = ['ID Mapas', 'Nome', 'Município', 'Áreas de Atuação', 'Acessibilidade', 'Espaço Pai'];
-  const rows = state.filteredSpaces.map(space => [
-    space.external_id || space.id,
-    `"${(space.nome || '').replace(/"/g, '""')}"`,
-    space.municipio || '',
-    `"${(space.areas || '').replace(/"/g, '""')}"`,
-    (space.acessibilidade === 1 || space.acessibilidade === '1') ? 'Sim' : 'Não',
-    `"${(space.parent_nome || '').replace(/"/g, '""')}"`
-  ]);
-
-  const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  const filename = state.filters.municipio || state.filters.area 
-    ? `espacos-culturais-filtrado-${new Date().toISOString().split('T')[0]}.csv`
-    : `espacos-culturais-${new Date().toISOString().split('T')[0]}.csv`;
   
-  link.href = URL.createObjectURL(blob);
-  link.download = filename;
-  link.click();
+  if (state.filters.area) {
+    params.append('area', state.filters.area);
+  }
   
-  showSuccess('Arquivo CSV exportado com sucesso!');
+  if (state.filters.dataCriacao) {
+    params.append('data_criacao', state.filters.dataCriacao);
+  }
+  
+  // Fazer download via endpoint de exportação
+  window.location.href = `${API_BASE}/export.php?${params}`;
+  
+  showSuccess('Exportação iniciada!');
 }
 
 // Mostra mensagem de sucesso
