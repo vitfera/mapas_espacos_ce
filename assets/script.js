@@ -337,8 +337,8 @@ function updateTable() {
         <td class="px-6 py-4 text-sm text-foreground">${space.municipio || '-'}</td>
         <td class="px-6 py-4 text-sm text-foreground">${space.cep || '-'}</td>
         <td class="px-6 py-4 text-sm text-foreground">${space.telefone || '-'}</td>
-        <td class="px-6 py-4 text-sm text-foreground">
-          ${space.site ? `<a href="${space.site}" target="_blank" class="text-primary hover:underline text-xs" title="${space.site}">Acessar</a>` : '-'}
+        <td class="px-6 py-4 text-sm">
+          ${space.site ? `<a href="${space.site}" target="_blank" class="text-primary hover:underline text-xs" title="${space.site}">Acessar</a>` : '<span class="text-foreground">-</span>'}
         </td>
         <td class="px-6 py-4">
           <a href="https://mapacultural.secult.ce.gov.br/espaco/${space.external_id}" target="_blank" class="text-primary hover:underline text-sm font-medium">
