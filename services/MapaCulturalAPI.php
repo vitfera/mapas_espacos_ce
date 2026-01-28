@@ -23,7 +23,7 @@ class MapaCulturalAPI {
      */
     public function getSpaces($params = []) {
         $defaultParams = [
-            '@select' => 'id,name,shortDescription,longDescription,location,En_Municipio,En_Estado,En_CEP,acessibilidade,site,emailPublico,telefonePublico,terms,parent',
+            '@select' => 'id,name,shortDescription,longDescription,location,En_Endereco,En_Num,En_Bairro,En_Complemento,En_Municipio,En_Estado,En_CEP,acessibilidade,site,emailPublico,telefonePublico,telefone1,telefone2,terms,parent',
             '@files' => '(avatar.avatarMedium,avatar.avatarBig):url',
             '@order' => 'name ASC'
         ];

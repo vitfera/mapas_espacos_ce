@@ -189,9 +189,36 @@ class SyncService {
         if ($nome === '' || $nome === null) {
             $nome = 'Sem nome';
         }
+        
         $municipio = isset($apiSpace['En_Municipio']) ? $this->sanitizeString($apiSpace['En_Municipio']) : '';
         if ($municipio === '' || $municipio === null) {
             $municipio = 'Não informado';
+        }
+        
+        // Monta endereço completo a partir dos campos separados
+        $enderecoPartes = [];
+        if (!empty($apiSpace['En_Endereco'])) {
+            $enderecoPartes[] = $this->sanitizeString($apiSpace['En_Endereco']);
+        }
+        if (!empty($apiSpace['En_Num'])) {
+            $enderecoPartes[] = $this->sanitizeString($apiSpace['En_Num']);
+        }
+        if (!empty($apiSpace['En_Bairro'])) {
+            $enderecoPartes[] = $this->sanitizeString($apiSpace['En_Bairro']);
+        }
+        if (!empty($apiSpace['En_Complemento'])) {
+            $enderecoPartes[] = $this->sanitizeString($apiSpace['En_Complemento']);
+        }
+        $endereco = !empty($enderecoPartes) ? implode(', ', $enderecoPartes) : null;
+        
+        // Pega primeiro telefone disponível
+        $telefone = null;
+        if (!empty($apiSpace['telefonePublico'])) {
+            $telefone = $this->sanitizeString($apiSpace['telefonePublico']);
+        } elseif (!empty($apiSpace['telefone1'])) {
+            $telefone = $this->sanitizeString($apiSpace['telefone1']);
+        } elseif (!empty($apiSpace['telefone2'])) {
+            $telefone = $this->sanitizeString($apiSpace['telefone2']);
         }
         
         return [
@@ -199,12 +226,12 @@ class SyncService {
             'parent_external_id' => !empty($apiSpace['parent']['id']) ? (int)$apiSpace['parent']['id'] : null,
             'nome' => $truncate($nome, 255),
             'descricao' => $sanitizeAndTruncate($apiSpace['shortDescription'] ?? $apiSpace['longDescription'] ?? null, 65535),
-            'endereco' => $sanitizeAndTruncate($apiSpace['location']['address'] ?? null, 255),
+            'endereco' => $truncate($endereco, 255),
             'municipio' => $truncate($municipio, 100),
             'cep' => $sanitizeAndTruncate($apiSpace['En_CEP'] ?? null, 20),
             'latitude' => !empty($apiSpace['location']['latitude']) ? (float)$apiSpace['location']['latitude'] : null,
             'longitude' => !empty($apiSpace['location']['longitude']) ? (float)$apiSpace['location']['longitude'] : null,
-            'telefone' => $sanitizeAndTruncate($apiSpace['telefonePublico'] ?? null, 50),
+            'telefone' => $truncate($telefone, 50),
             'email' => $sanitizeAndTruncate($apiSpace['emailPublico'] ?? null, 255),
             'site' => $sanitizeAndTruncate($apiSpace['site'] ?? null, 255),
             'acessibilidade' => !empty($apiSpace['acessibilidade']) ? 1 : 0
