@@ -4,6 +4,7 @@
  * Pode ser executado via CLI ou agendado no cron
  */
 
+require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../services/SyncService.php';
 
 // Configurar para execução CLI

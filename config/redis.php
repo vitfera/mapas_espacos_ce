@@ -3,6 +3,8 @@
  * Configuração e gerenciamento de cache Redis
  */
 
+require_once __DIR__ . '/app.php';
+
 class RedisCache {
     private static $instance = null;
     private $redis;

@@ -3,6 +3,8 @@
  * API Endpoint: Exporta espaços em CSV
  */
 
+require_once __DIR__ . '/../config/app.php';
+
 header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="espacos-culturais-' . date('Y-m-d') . '.csv"');
 header('Access-Control-Allow-Origin: *');

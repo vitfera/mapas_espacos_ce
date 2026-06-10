@@ -3,6 +3,8 @@
  * Configuração de Conexão com Banco de Dados
  */
 
+require_once __DIR__ . '/app.php';
+
 class Database {
     private static $instance = null;
     private $connection;
@@ -36,6 +38,8 @@ class Database {
             ];
             
             $this->connection = new PDO($dsn, $this->username, $this->password, $options);
+            $timezoneOffset = (new DateTimeImmutable())->format('P');
+            $this->connection->exec("SET time_zone = '{$timezoneOffset}'");
             
         } catch (PDOException $e) {
             error_log("Erro de conexão com o banco de dados: " . $e->getMessage());

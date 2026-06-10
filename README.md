@@ -74,6 +74,7 @@ mapas_espacos/
 │   └── styles.css           # Estilos CSS (Tailwind + custom)
 ├── config/
 │   ├── database.php         # Singleton PDO (MariaDB)
+│   ├── app.php              # Configurações globais e timezone
 │   └── redis.php            # Singleton Redis (cache)
 ├── cron/
 │   ├── sync_espacos.php     # CLI: sincroniza espaços da API
@@ -236,6 +237,9 @@ API_TIMEOUT=30                # Timeout em segundos
 PHP_MEMORY_LIMIT=512M         # Necessário para sincronizar 6k+ espaços
 PHP_MAX_EXECUTION_TIME=300    # 5 minutos para sync completo
 ```
+
+O timezone da aplicação é fixado como `America/Sao_Paulo` em `config/app.php`
+para manter os horários dos logs do PHP e do banco de dados consistentes.
 
 ## 🐳 Docker Services
 
