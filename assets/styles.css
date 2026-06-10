@@ -207,6 +207,7 @@ input[type="text"] {
 
 /* Utility */
 .hidden { display: none; }
+.block { display: block; }
 .inline-flex { display: inline-flex; }
 .whitespace-nowrap { white-space: nowrap; }
 .max-w-xs { max-width: 20rem; }

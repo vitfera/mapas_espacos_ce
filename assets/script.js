@@ -334,6 +334,7 @@ function updateTable() {
     
     // Dados já vêm sanitizados do backend
     const nome = space.nome || 'Sem nome';
+    const nomeTruncated = nome.length > 60 ? nome.substring(0, 60) + '...' : nome;
     const initials = nome.substring(0, 2).toUpperCase();
     const parent_name = space.parent_name || null;
     const areas = space.areas ? space.areas.split(',').map(a => a.trim()) : [];
@@ -355,8 +356,9 @@ function updateTable() {
     avatarDiv.textContent = initials;
     const infoDiv = document.createElement('div');
     const pNome = document.createElement('p');
-    pNome.className = 'font-medium text-foreground';
-    pNome.textContent = nome;
+    pNome.className = 'font-medium text-foreground max-w-xs truncate';
+    pNome.title = nome;
+    pNome.textContent = nomeTruncated;
     const pId = document.createElement('p');
     pId.className = 'text-xs text-muted-foreground';
     pId.textContent = `ID: ${space.external_id || space.id}`;
@@ -370,6 +372,7 @@ function updateTable() {
     const td2 = document.createElement('td');
     td2.className = 'px-6 py-4 text-sm text-foreground max-w-xs';
     const spanDesc = document.createElement('span');
+    spanDesc.className = 'block max-w-xs truncate';
     spanDesc.title = descricao;
     spanDesc.textContent = descricaoTruncated;
     td2.appendChild(spanDesc);
