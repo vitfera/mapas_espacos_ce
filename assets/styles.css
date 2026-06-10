@@ -166,6 +166,7 @@ button {
   border: none;
   outline: none;
   font-family: inherit;
+  color: inherit;
 }
 
 .disabled\:opacity-50:disabled { opacity: 0.5; cursor: not-allowed; }
